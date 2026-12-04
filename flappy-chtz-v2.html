@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flappy ЧТЗ — Уралтрак</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #4ec0ca;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+    }
+    #soundBtn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #creatorTag {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 10;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+      pointer-events: none;
+    }
+    #bottomTag {
+      position: fixed;
+      bottom: 12px;
+      left: 14px;
+      z-index: 10;
+      color: #ffeb3b;
+      font-size: 18px;
+      font-weight: 900;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="creatorTag">creator - shogee69</div>
+  <div id="bottomTag">Alexander шурик 2.0</div>
+  <button id="soundBtn">🔊 Звук: ВКЛ</button>
+  <canvas id="game"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const soundBtn = document.getElementById('soundBtn');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      groundY = H - groundHeight;
+    });
+
+    // --- ЛОГОТИП ЧТЗ УРАЛТРАК ---
+    const logoImg = new Image();
+    logoImg.src = "data:image/png;base64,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";
+
+    // --- АУДИО (Web Audio API: сонг + эффекты) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+    let bgmInterval = null;
+    let noteIndex = 0;
+
+    // Ускоренная напряжённая 8-битная мелодия под повышенную сложность
+    const melody = [
+      330, 392, 494, 523, 494, 392, 330, 294,
+      330, 392, 440, 494, 392, 330, 294, 247,
+      262, 330, 392, 440, 392, 330, 262, 294,
+      330, 294, 262, 247, 220, 247, 262, 294
+    ];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (!bgmInterval) {
+        bgmInterval = setInterval(() => {
+          if (!soundEnabled || gameState !== 'PLAYING') return;
+          playTone(melody[noteIndex % melody.length], 0.12, 'square', 0.035);
+          noteIndex++;
+        }, 175);
+      }
+    }
+
+    function playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      }
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playJumpSound() {
+      playTone(190, 0.12, 'sawtooth', 0.08, 520);
+    }
+
+    function playScoreSound() {
+      playTone(620, 0.07, 'square', 0.07);
+      setTimeout(() => playTone(930, 0.12, 'square', 0.07), 60);
+    }
+
+    function playCrashSound() {
+      playTone(140, 0.45, 'sawtooth', 0.16, 40);
+    }
+
+    soundBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+    });
+
+    // --- ПАРАМЕТРЫ ИГРЫ (УСЛОЖНЁННЫЙ РЕЖИМ) ---
+    const groundHeight = 54;
+    let groundY = H - groundHeight;
+    let gameState = 'START'; // START | PLAYING | GAMEOVER
+    let score = 0;
+    let bestScore = Number(localStorage.getItem('flappy_chtz_hard_best') || 0);
+    let frame = 0;
+
+    // Усложнённая физика и трубы
+    const gravity = 0.54;
+    const jumpImpulse = -8.4;
+    const basePipeSpeed = 4.6;
+    let pipeSpeed = basePipeSpeed;
+    const pipeWidth = 76;
+    const pipeGap = 122; // Более узкий проход между трубами
+    const pipeSpawnInterval = 82; // Трубы появляются чаще
+
+    const player = {
+      x: Math.min(220, W * 0.25),
+      y: H * 0.45,
+      w: 52,
+      h: 56,
+      vy: 0,
+      angle: 0
+    };
+
+    let pipes = [];
+    let bgOffset = 0;
+    let groundOffset = 0;
+
+    function resetGame() {
+      player.x = Math.min(220, W * 0.25);
+      player.y = H * 0.45;
+      player.vy = 0;
+      player.angle = 0;
+      pipes = [];
+      score = 0;
+      frame = 0;
+      noteIndex = 0;
+      pipeSpeed = basePipeSpeed;
+    }
+
+    function flap() {
+      initAudio();
+      if (gameState === 'START') {
+        gameState = 'PLAYING';
+        player.vy = jumpImpulse;
+        playJumpSound();
+      } else if (gameState === 'PLAYING') {
+        player.vy = jumpImpulse;
+        playJumpSound();
+      } else if (gameState === 'GAMEOVER') {
+        resetGame();
+        gameState = 'PLAYING';
+        player.vy = jumpImpulse;
+        playJumpSound();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flap();
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0) flap();
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      flap();
+    }, { passive: false });
+
+    // --- ОТРИСОВКА ФОНА КАК НА СКРИНШОТЕ ---
+    function drawBackground() {
+      ctx.fillStyle = '#70c5ce';
+      ctx.fillRect(0, 0, W, groundY);
+
+      const cityBaseY = groundY - 45;
+
+      // Облака
+      ctx.fillStyle = '#e8fcd9';
+      const cloudStep = 140;
+      const cloudShift = (bgOffset * 0.25) % cloudStep;
+      for (let x = -cloudStep; x < W + cloudStep; x += cloudStep) {
+        const cx = Math.floor(x - cloudShift);
+        ctx.beginPath();
+        ctx.arc(cx + 30, cityBaseY - 25, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 70, cityBaseY - 35, 42, 0, Math.PI * 2);
+        ctx.arc(cx + 112, cityBaseY - 22, 32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillRect(0, cityBaseY - 25, W, 40);
+
+      // Город на горизонте
+      const buildingPattern = [
+        { w: 28, h: 68 }, { w: 22, h: 48 }, { w: 32, h: 82 },
+        { w: 24, h: 55 }, { w: 30, h: 74 }, { w: 26, h: 44 }
+      ];
+      const patternWidth = buildingPattern.reduce((s, b) => s + b.w + 4, 0);
+      const cityShift = (bgOffset * 0.45) % patternWidth;
+
+      for (let startX = -patternWidth; startX < W + patternWidth; startX += patternWidth) {
+        let bx = Math.floor(startX - cityShift);
+        for (const b of buildingPattern) {
+          const by = cityBaseY - b.h + 18;
+          ctx.fillStyle = '#c8eab8';
+          ctx.fillRect(bx, by, b.w, b.h);
+          ctx.strokeStyle = '#a3d39c';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, b.w, b.h);
+
+          ctx.fillStyle = '#e8fcd9';
+          for (let wy = by + 6; wy < by + b.h - 10; wy += 10) {
+            for (let wx = bx + 5; wx < bx + b.w - 6; wx += 8) {
+              ctx.fillRect(wx, wy, 4, 6);
+            }
+          }
+          bx += b.w + 4;
+        }
+      }
+
+      // Зелёные кусты
+      ctx.fillStyle = '#83e04c';
+      const bushStep = 95;
+      const bushShift = (bgOffset * 0.75) % bushStep;
+      for (let x = -bushStep; x < W + bushStep; x += bushStep) {
+        const bx = Math.floor(x - bushShift);
+        ctx.beginPath();
+        ctx.arc(bx + 20, groundY - 12, 24, 0, Math.PI * 2);
+        ctx.arc(bx + 50, groundY - 18, 28, 0, Math.PI * 2);
+        ctx.arc(bx + 80, groundY - 12, 23, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillRect(0, groundY - 16, W, 16);
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#533846';
+      ctx.fillRect(0, groundY, W, 3);
+
+      ctx.fillStyle = '#9ce659';
+      ctx.fillRect(0, groundY + 3, W, 14);
+
+      ctx.fillStyle = '#73bf2e';
+      const stripeStep = 24;
+      const shift = groundOffset % stripeStep;
+      for (let x = -stripeStep; x < W + stripeStep; x += stripeStep) {
+        ctx.beginPath();
+        ctx.moveTo(x - shift + 8, groundY + 3);
+        ctx.lineTo(x - shift + 18, groundY + 3);
+        ctx.lineTo(x - shift + 10, groundY + 17);
+        ctx.lineTo(x - shift, groundY + 17);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#533846';
+      ctx.fillRect(0, groundY + 17, W, 3);
+
+      ctx.fillStyle = '#ded895';
+      ctx.fillRect(0, groundY + 20, W, groundHeight - 20);
+    }
+
+    function drawPipe(p) {
+      const capHeight = 26;
+      const capOverhang = 5;
+
+      function drawSinglePipe(x, y, w, h, isTop) {
+        if (h <= 0) return;
+        const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+        grad.addColorStop(0, '#558c22');
+        grad.addColorStop(0.2, '#9ce659');
+        grad.addColorStop(0.45, '#73bf2e');
+        grad.addColorStop(0.85, '#558c22');
+        grad.addColorStop(1, '#3d6914');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+
+        ctx.strokeStyle = '#2d2d2d';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, w, h);
+
+        const capY = isTop ? y + h - capHeight : y;
+        const capX = x - capOverhang;
+        const capW = w + capOverhang * 2;
+
+        const capGrad = ctx.createLinearGradient(capX, 0, capX + capW, 0);
+        capGrad.addColorStop(0, '#558c22');
+        capGrad.addColorStop(0.2, '#b3f274');
+        capGrad.addColorStop(0.5, '#73bf2e');
+        capGrad.addColorStop(1, '#3d6914');
+
+        ctx.fillStyle = capGrad;
+        ctx.fillRect(capX, capY, capW, capHeight);
+        ctx.strokeRect(capX, capY, capW, capHeight);
+      }
+
+      drawSinglePipe(p.x, 0, pipeWidth, p.topHeight, true);
+      const bottomY = p.topHeight + pipeGap;
+      drawSinglePipe(p.x, bottomY, pipeWidth, groundY - bottomY, false);
+    }
+
+    // --- ОТРИСОВКА КАРТИНКИ ЧТЗ УРАЛТРАК ---
+    function drawPlayer() {
+      ctx.save();
+      ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+      ctx.rotate(player.angle);
+
+      if (logoImg.complete && logoImg.naturalWidth > 0) {
+        ctx.drawImage(logoImg, -player.w / 2, -player.h / 2, player.w, player.h);
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-player.w / 2, -player.h / 2, player.w, player.h);
+      } else {
+        ctx.fillStyle = '#1d4489';
+        ctx.fillRect(-player.w / 2, -player.h / 2, player.w, player.h);
+      }
+
+      ctx.restore();
+    }
+
+    function drawScore() {
+      ctx.save();
+      ctx.font = '900 54px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#000';
+      ctx.strokeText(score, W / 2, 78);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(score, W / 2, 78);
+      ctx.restore();
+    }
+
+    function drawStartOverlay() {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = 'center';
+      ctx.font = '900 40px "Courier New", monospace';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#000';
+      ctx.strokeText('FLAPPY ЧТЗ (HARD)', W / 2, H * 0.36);
+      ctx.fillStyle = '#ffcb2b';
+      ctx.fillText('FLAPPY ЧТЗ (HARD)', W / 2, H * 0.36);
+
+      ctx.font = 'bold 20px "Courier New", monospace';
+      ctx.lineWidth = 4;
+      ctx.strokeText('Нажми ЛКМ, ПРОБЕЛ или экран для старта', W / 2, H * 0.44);
+      ctx.fillStyle = '#fff';
+      ctx.fillText('Нажми ЛКМ, ПРОБЕЛ или экран для старта', W / 2, H * 0.44);
+      ctx.restore();
+    }
+
+    function drawGameOverScreen() {
+      ctx.save();
+      // Полностью чёрный фон при проигрыше
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = 'center';
+
+      // Красная надпись по центру
+      const fontSize = Math.max(26, Math.min(54, Math.floor(W / 16)));
+      ctx.font = `900 ${fontSize}px "Courier New", monospace`;
+      ctx.fillStyle = '#ff1a1a';
+      ctx.fillText('ЮРИЙ ВОХР ПОЙМАЛ ВАС', W / 2, H * 0.44);
+
+      ctx.font = 'bold 22px "Courier New", monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`СЧЁТ: ${score}  |  РЕКОРД: ${bestScore}`, W / 2, H * 0.54);
+
+      ctx.font = 'bold 18px "Courier New", monospace';
+      ctx.fillStyle = '#aaaaaa';
+      ctx.fillText('Нажми ЛКМ, ПРОБЕЛ или экран, чтобы попробовать снова', W / 2, H * 0.62);
+      ctx.restore();
+    }
+
+    // --- ОСНОВНОЙ ИГРОВОЙ ЦИКЛ ---
+    function update() {
+      frame++;
+
+      if (gameState === 'START') {
+        bgOffset += 1.2;
+        groundOffset += 1.2;
+        player.y = H * 0.45 + Math.sin(frame * 0.09) * 8;
+        return;
+      }
+
+      if (gameState === 'PLAYING') {
+        // Постепенное ускорение каждые 5 очков для дополнительной сложности
+        pipeSpeed = basePipeSpeed + Math.min(2.6, Math.floor(score / 5) * 0.25);
+
+        bgOffset += pipeSpeed;
+        groundOffset += pipeSpeed;
+
+        player.vy += gravity;
+        player.y += player.vy;
+        player.angle = Math.max(-0.42, Math.min(0.72, player.vy * 0.065));
+
+        if (frame % pipeSpawnInterval === 0) {
+          const minTop = 55;
+          const maxTop = Math.max(minTop + 40, groundY - pipeGap - 65);
+          const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+          pipes.push({
+            x: W + 20,
+            topHeight,
+            passed: false
+          });
+        }
+
+        for (let i = pipes.length - 1; i >= 0; i--) {
+          const p = pipes[i];
+          p.x -= pipeSpeed;
+
+          if (!p.passed && p.x + pipeWidth < player.x) {
+            p.passed = true;
+            score++;
+            playScoreSound();
+            if (score > bestScore) {
+              bestScore = score;
+              localStorage.setItem('flappy_chtz_hard_best', bestScore);
+            }
+          }
+
+          const pad = 4;
+          const hitX = player.x + player.w - pad > p.x && player.x + pad < p.x + pipeWidth;
+          const hitTop = player.y + pad < p.topHeight;
+          const hitBottom = player.y + player.h - pad > p.topHeight + pipeGap;
+
+          if (hitX && (hitTop || hitBottom)) {
+            gameState = 'GAMEOVER';
+            playCrashSound();
+          }
+
+          if (p.x + pipeWidth < -30) {
+            pipes.splice(i, 1);
+          }
+        }
+
+        if (player.y + player.h >= groundY) {
+          player.y = groundY - player.h;
+          gameState = 'GAMEOVER';
+          playCrashSound();
+        }
+        if (player.y < 0) {
+          player.y = 0;
+          player.vy = 0;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      if (gameState === 'GAMEOVER') {
+        drawGameOverScreen();
+        return;
+      }
+
+      drawBackground();
+      pipes.forEach(drawPipe);
+      drawGround();
+      drawPlayer();
+      drawScore();
+
+      if (gameState === 'START') {
+        drawStartOverlay();
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
